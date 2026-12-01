@@ -19,8 +19,8 @@ func _ready():
 	trofeo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	trofeo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	trofeo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	trofeo.size = Vector2(220, 220)
-	trofeo.position = Vector2(466, 130)
+	trofeo.size = Vector2(190, 190)
+	trofeo.position = Vector2(481, 65)
 	add_child(trofeo)
 	
 	# Detecta qué nivel acabas de terminar y desbloquea el siguiente
@@ -40,25 +40,67 @@ func _ready():
 		if desbloqueado < 3:
 			get_tree().set_meta("nivel_desbloqueado", 3)
 	
+	# Cálculo de monedas, estrellas y récord de la sesión
+	var monedas_nivel = get_tree().get_meta("monedas_guardadas", 0)
+	var record_actual = get_tree().get_meta("record_monedas", 0)
+	var es_nuevo_record = false
+	
+	if monedas_nivel > record_actual:
+		record_actual = monedas_nivel
+		get_tree().set_meta("record_monedas", record_actual)
+		es_nuevo_record = true
+		
+	var estrellas = "Sin estrellas"
+	if monedas_nivel >= 5:
+		estrellas = "⭐⭐⭐"
+	elif monedas_nivel >= 3:
+		estrellas = "⭐⭐"
+	elif monedas_nivel >= 1:
+		estrellas = "⭐"
+	
 	# Título
 	var titulo = Label.new()
 	titulo.text = "¡NIVEL COMPLETADO!"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.size = Vector2(1152, 70)
-	titulo.position = Vector2(0, 370)
-	titulo.add_theme_font_size_override("font_size", 50)
+	titulo.size = Vector2(1152, 65)
+	titulo.position = Vector2(0, 270)
+	titulo.add_theme_font_size_override("font_size", 48)
 	titulo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1))
 	add_child(titulo)
+	
+	# Estrellas
+	var label_estrellas = Label.new()
+	label_estrellas.text = estrellas
+	label_estrellas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_estrellas.size = Vector2(1152, 55)
+	label_estrellas.position = Vector2(0, 340)
+	label_estrellas.add_theme_font_size_override("font_size", 40)
+	add_child(label_estrellas)
+	
+	# Monedas y Récord
+	var texto_puntaje = "Monedas: " + str(monedas_nivel) + "   |   Récord de hoy: " + str(record_actual)
+	if es_nuevo_record and monedas_nivel > 0:
+		texto_puntaje += " (¡NUEVO RÉCORD!)"
+		
+	var label_puntaje = Label.new()
+	label_puntaje.text = texto_puntaje
+	label_puntaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_puntaje.size = Vector2(1152, 40)
+	label_puntaje.position = Vector2(0, 410)
+	label_puntaje.add_theme_font_size_override("font_size", 24)
+	add_child(label_puntaje)
 	
 	# Subtítulo
 	var subtitulo = Label.new()
 	subtitulo.text = texto_subtitulo
 	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitulo.size = Vector2(1152, 40)
-	subtitulo.position = Vector2(0, 445)
-	subtitulo.add_theme_font_size_override("font_size", 22)
+	subtitulo.position = Vector2(0, 475)
+	subtitulo.add_theme_font_size_override("font_size", 20)
+	subtitulo.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
 	add_child(subtitulo)
 	
-	# Espera 5 segundos y pasa al siguiente nivel (o al menú si era el Nivel 3)
+	# Espera 5 segundos, reinicia monedas para el siguiente nivel y cambia de escena
 	await get_tree().create_timer(5.0).timeout
+	get_tree().set_meta("monedas_guardadas", 0)
 	get_tree().change_scene_to_file(siguiente_escena)

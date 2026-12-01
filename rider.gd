@@ -9,6 +9,10 @@ var ancho_deseado = 110.0
 @onready var fondo1 = $"../Fondo1"
 @onready var fondo2 = $"../Fondo2"
 
+# --- FONDOS DE CICLO DÍA / ATARDECER / NOCHE ---
+var tex_atardecer = load("res://images/07_Fondos/04_atardecer.png")
+var tex_noche = load("res://images/07_Fondos/05_noche.png")
+
 var tiempo_spawn = 0.0
 var elementos_activos = []
 
@@ -60,7 +64,7 @@ var rutas_obstaculos = [
 
 var rutas_coleccionables = [
 	"res://images/03_Objetos_Interactivos/moneda_coleccionable.png",
-	"res://images/03_Objetos_Interactivos/galon_gasolina.png",
+	"res://images/03_Objetos_Interactivos/moneda_coleccionable.png",	"res://images/03_Objetos_Interactivos/galon_gasolina.png",
 	"res://images/03_Objetos_Interactivos/turbo_icono.png"
 ]
 
@@ -277,10 +281,21 @@ func _process(delta):
 			fondo1.position.x -= velocidad * delta
 			fondo2.position.x -= velocidad * delta
 			
+			var porcentaje_actual = (distancia_recorrida / distancia_meta) * 100.0
+			
 			if fondo1.position.x <= -1152:
 				fondo1.position.x = fondo2.position.x + 1152
+				if porcentaje_actual >= 50.0:
+					fondo1.texture = tex_noche
+				elif porcentaje_actual >= 20.0:
+					fondo1.texture = tex_atardecer
+					
 			if fondo2.position.x <= -1152:
 				fondo2.position.x = fondo1.position.x + 1152
+				if porcentaje_actual >= 50.0:
+					fondo2.texture = tex_noche
+				elif porcentaje_actual >= 20.0:
+					fondo2.texture = tex_atardecer
 
 			# ---------------------------------------------------------------
 			# --- LÓGICA DE DISTANCIA PARA SEÑAL, FACHADA UTVM Y META ---
@@ -425,10 +440,9 @@ func generar_recta_final_utvm():
 	elementos_activos.append(area)
 
 func finalizar_nivel_utvm():
-	# Se queda parado frente a la puerta de la UTVM 2.2 segundos antes de ir al menú
+	# Se queda parado frente a la puerta de la UTVM 2.2 segundos antes de ir al trofeo
 	await get_tree().create_timer(2.2).timeout
 	get_tree().set_meta("vidas_guardadas", 3)
-	get_tree().set_meta("monedas_guardadas", 0)
 	get_tree().change_scene_to_file("res://nivel_completado.tscn")
 # ---------------------------------------------------
 

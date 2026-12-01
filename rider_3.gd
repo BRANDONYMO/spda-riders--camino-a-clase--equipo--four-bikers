@@ -9,6 +9,10 @@ var ancho_deseado = 115.0
 @onready var fondo1 = $"../Fondo1"
 @onready var fondo2 = $"../Fondo2"
 
+# --- FONDOS DE CICLO NOCHE / AMANECER / ATARDECER ---
+var tex_amanecer = load("res://images/07_Fondos/nivel3amanecer.png")
+var tex_atardecer = load("res://images/07_Fondos/nivel3atardecer.png")
+
 var tiempo_spawn = 0.0
 var elementos_activos = []
 
@@ -359,10 +363,21 @@ func _process(delta):
 			fondo1.position.x -= velocidad * delta
 			fondo2.position.x -= velocidad * delta
 			
+			var porcentaje_actual = (distancia_recorrida / distancia_meta) * 100.0
+			
 			if fondo1.position.x <= -1152:
 				fondo1.position.x = fondo2.position.x + 1152
+				if porcentaje_actual >= 50.0:
+					fondo1.texture = tex_atardecer
+				elif porcentaje_actual >= 20.0:
+					fondo1.texture = tex_amanecer
+					
 			if fondo2.position.x <= -1152:
 				fondo2.position.x = fondo1.position.x + 1152
+				if porcentaje_actual >= 50.0:
+					fondo2.texture = tex_atardecer
+				elif porcentaje_actual >= 20.0:
+					fondo2.texture = tex_amanecer
 
 			distancia_recorrida += velocidad * delta
 			
@@ -500,10 +515,9 @@ func generar_recta_final_utvm():
 	elementos_activos.append(area)
 
 func finalizar_nivel_utvm():
-	# Se queda parado frente a la puerta de la UTVM 2.2 segundos antes de ir al menú
+	# Se queda parado frente a la puerta de la UTVM 2.2 segundos antes de ir al trofeo
 	await get_tree().create_timer(2.2).timeout
 	get_tree().set_meta("vidas_guardadas", 3)
-	get_tree().set_meta("monedas_guardadas", 0)
 	get_tree().change_scene_to_file("res://nivel_completado.tscn")
 # ---------------------------------------------------
 
