@@ -20,22 +20,31 @@ func _ready():
 	var desbloqueado = max(desbloqueado_disco, desbloqueado_memoria)
 	get_tree().set_meta("nivel_desbloqueado", desbloqueado)
 	
-	# Busca todos los botones del menú sin importar mayúsculas o minúsculas
-	for btn in find_children("*", "Button", true, false):
-		if "2" in btn.text or "2" in btn.name:
+	# Bloquea por completo (visual y de clics) los niveles no alcanzados
+	for btn in find_children("*", "BaseButton", true, false):
+		var texto = btn.text if btn is Button else ""
+		if "2" in texto or "2" in btn.name:
 			if desbloqueado < 2:
 				btn.disabled = true
-				btn.text = "🔒 Nivel 2"
+				btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if btn is Button:
+					btn.text = "🔒 Nivel 2"
 			else:
 				btn.disabled = false
-				btn.text = "🔓 Nivel 2"
-		elif "3" in btn.text or "3" in btn.name:
+				btn.mouse_filter = Control.MOUSE_FILTER_STOP
+				if btn is Button:
+					btn.text = "🔓 Nivel 2"
+		elif "3" in texto or "3" in btn.name:
 			if desbloqueado < 3:
 				btn.disabled = true
-				btn.text = "🔒 Nivel 3"
+				btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if btn is Button:
+					btn.text = "🔒 Nivel 3"
 			else:
 				btn.disabled = false
-				btn.text = "🔓 Nivel 3"
+				btn.mouse_filter = Control.MOUSE_FILTER_STOP
+				if btn is Button:
+					btn.text = "🔓 Nivel 3"
 
 	# Aviso discreto de progreso diario
 	var aviso_diario = Label.new()

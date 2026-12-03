@@ -41,13 +41,13 @@ theme_override_constants/separation = 20
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "reintentar"
+text = "Reintentar."
 
 [node name="Regresaralmenu" type="Button" parent="VBoxContainer" unique_id=744804621]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "regresar al menu"
+text = "Regresar al menú"
 
 [connection signal="pressed" from="VBoxContainer/Reintentar" to="." method="_on_reintentar_pressed"]
 [connection signal="pressed" from="VBoxContainer/Regresaralmenu" to="." method="_on_regresaralmenu_pressed"]

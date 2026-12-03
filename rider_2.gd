@@ -52,27 +52,32 @@ var barra_progreso_meta = ProgressBar.new() # Barra verde de progreso hacia la U
 var label_progreso_meta = Label.new() # Texto del porcentaje de avance hacia la meta
 var capa_pausa = CanvasLayer.new() # Capa superior que dibuja el menú de pausa
 
-# --- AQUÍ ESTÁN TUS NUEVOS OBSTÁCULOS PARA EL NIVEL 2 ---
+# --- CORAZONES EXTRA (MÁXIMO 2 POR NIVEL) ---
+var corazones_generados = 0
+var corazones_extra = 0
+var capa_corazon = CanvasLayer.new()
+var obstaculo_chocado = null
+
+# --- OBSTÁCULOS Y NPCS DEL NIVEL 2 (SIN VACA) ---
 var rutas_obstaculos = [ # Lista de obstáculos estáticos y NPCs animados del Nivel 2
 	"res://images/02_Obstaculos_NPCs/maguey1.png", # Obstáculo estático: maguey
 	"res://images/06_Senales_UI/tronco_1.png", # Obstáculo estático: tronco
 	"res://images/03_Objetos_Interactivos/roca_obstaculo.png", # Obstáculo estático: roca
 	"res://images/03_Objetos_Interactivos/cono_trafico.png", # Obstáculo estático: cono
-	# Sprites de interacción añadidos
 	"res://images/sprites run/ciclista run.png", # NPC animado: ciclista
 	"res://images/sprites run/trabajador obra run.png", # NPC animado: trabajador
-	"res://images/sprites run/vaca run.png", # NPC animado: vaca
 	"res://images/sprites run/vendedor run.png" # NPC animado: vendedor
 ]
 
 var rutas_coleccionables = [ # Lista de objetos recolectables del Nivel 2
 	"res://images/03_Objetos_Interactivos/moneda_coleccionable.png", # Moneda
 	"res://images/03_Objetos_Interactivos/galon_gasolina.png", # Galón de gasolina
-	"res://images/03_Objetos_Interactivos/turbo_icono.png" # Ícono de turbo
+	"res://images/03_Objetos_Interactivos/turbo_icono.png", # Ícono de turbo
+	"res://images/03_Objetos_Interactivos/vidas.png" # Corazón extra
 ]
 
 func _ready(): # Se ejecuta una vez al cargar el Nivel 2
-	process_mode = Node.PROCESS_MODE_ALWAYS # Permite escuchar ESC/P incluso con el juego pausado
+	process_mode = Node.PROCESS_MODE_ALWAYS # Permite escuchar Enter/ESC/P incluso con el juego pausado
 	get_tree().paused = false # Asegura que la escena arranque sin pausa
 	get_tree().set_meta("nivel_actual", "res://nivel_2.tscn") # Guarda que estamos en Nivel 2
 	
@@ -88,13 +93,14 @@ func _ready(): # Se ejecuta una vez al cargar el Nivel 2
 	ajustar_tamano() # Escala el sprite al ancho deseado
 	crear_hud_completo() # Construye la barra superior del HUD
 	crear_menu_pausa() # Construye el menú de pausa oculto
+	crear_menu_corazon() # Construye la ventana de corazón extra
 	configurar_audio() # Carga los sonidos del nivel
 
 func _input(event): # Escucha eventos puntuales de teclado
-	if nivel_terminado or cambiando_escena: # Bloquea la pausa si ya ganó o está cambiando de escena
+	if nivel_terminado or cambiando_escena or capa_corazon.visible: # Bloquea la pausa si ya ganó, cambia de escena o pregunta por corazón
 		return # Sale de la función
 	if event is InputEventKey and event.pressed and not event.echo: # Detecta pulsación única (sin repetición)
-		if event.keycode == KEY_ESCAPE or event.keycode == KEY_P: # Si presionó ESC o P
+		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER or event.keycode == KEY_ESCAPE or event.keycode == KEY_P: # Si presionó Enter, ESC o P
 			alternar_pausa() # Pausa o reanuda la partida
 
 func alternar_pausa(): # Activa o desactiva la pausa del juego
@@ -148,6 +154,67 @@ func crear_menu_pausa(): # Crea el menú de pausa desde código
 		get_tree().change_scene_to_file("res://menu_principal.tscn") # Carga el menú principal
 	) # Cierra la conexión del botón
 	capa_pausa.add_child(btn_menu) # Añade el botón
+
+func crear_menu_corazon():
+	capa_corazon.layer = 110
+	capa_corazon.process_mode = Node.PROCESS_MODE_ALWAYS
+	capa_corazon.visible = false
+	add_child(capa_corazon)
+
+	var fondo_c = ColorRect.new()
+	fondo_c.color = Color(0, 0, 0, 0.78)
+	fondo_c.size = Vector2(1152, 648)
+	capa_corazon.add_child(fondo_c)
+
+	var titulo_c = Label.new()
+	titulo_c.text = "¡CHOCASTE!\n¿Usar tu corazón extra para seguir aquí?"
+	titulo_c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo_c.size = Vector2(1152, 110)
+	titulo_c.position = Vector2(0, 170)
+	titulo_c.add_theme_font_size_override("font_size", 34)
+	titulo_c.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1))
+	capa_corazon.add_child(titulo_c)
+
+	var btn_usar = Button.new()
+	btn_usar.text = "❤️ Usar corazón y seguir"
+	btn_usar.size = Vector2(300, 52)
+	btn_usar.position = Vector2(426, 300)
+	btn_usar.add_theme_font_size_override("font_size", 20)
+	btn_usar.pressed.connect(func():
+		corazones_extra -= 1
+		if is_instance_valid(obstaculo_chocado):
+			elementos_activos.erase(obstaculo_chocado)
+			obstaculo_chocado.queue_free()
+		obstaculo_chocado = null
+		capa_corazon.visible = false
+		get_tree().paused = false
+	)
+	capa_corazon.add_child(btn_usar)
+
+	var btn_intentos = Button.new()
+	btn_intentos.text = "Ir a mis intentos (-1 vida)"
+	btn_intentos.size = Vector2(300, 52)
+	btn_intentos.position = Vector2(426, 370)
+	btn_intentos.add_theme_font_size_override("font_size", 20)
+	btn_intentos.pressed.connect(func():
+		capa_corazon.visible = false
+		get_tree().paused = false
+		aplicar_choque_normal()
+	)
+	capa_corazon.add_child(btn_intentos)
+
+func aplicar_choque_normal():
+	cambiando_escena = true
+	vidas -= 1
+	actualizar_corazones_hud()
+	get_tree().set_meta("vidas_guardadas", vidas)
+	get_tree().set_meta("nivel_actual", "res://nivel_2.tscn")
+	if vidas > 0:
+		get_tree().call_deferred("change_scene_to_file", "res://choque.tscn")
+	else:
+		get_tree().set_meta("vidas_guardadas", 3)
+		get_tree().set_meta("monedas_guardadas", 0)
+		get_tree().call_deferred("change_scene_to_file", "res://game_over.tscn")
 
 func configurar_audio(): # Carga y configura los reproductores de sonido
 	sfx_moto.stream = load("res://audio/motocontinuo.mp3") # Audio del motor en turbo
@@ -225,6 +292,23 @@ func crear_hud_completo(): # Crea todos los elementos gráficos del HUD superior
 	label_turbo_estado.add_theme_font_size_override("font_size", 16) # Fuente 16 px
 	canvas_layer.add_child(label_turbo_estado) # Lo añade al HUD
 	
+	# --- INDICADOR DE NIVEL ACTUAL ---
+	var label_nivel = Label.new() # Etiqueta del nivel actual
+	label_nivel.text = "NIVEL 2" # Muestra Nivel 2
+	label_nivel.position = Vector2(640, 16) # Posición en la barra superior
+	label_nivel.add_theme_font_size_override("font_size", 20) # Fuente 20 px
+	label_nivel.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1)) # Color dorado
+	canvas_layer.add_child(label_nivel) # Lo añade al HUD
+
+	# --- BOTÓN VISIBLE DE PAUSA ---
+	var btn_pausa_hud = Button.new() # Botón visible para pausar
+	btn_pausa_hud.text = "⏸ Pausa (Enter)" # Texto con atajo
+	btn_pausa_hud.size = Vector2(138, 32) # Dimensiones del botón
+	btn_pausa_hud.position = Vector2(732, 12) # Entre el nivel y la barra de meta
+	btn_pausa_hud.focus_mode = Control.FOCUS_NONE # Evita que Enter lo active por foco accidental
+	btn_pausa_hud.pressed.connect(func(): alternar_pausa()) # Abre/cierra pausa al dar clic
+	canvas_layer.add_child(btn_pausa_hud) # Lo añade al HUD
+	
 	# --- PROGRESO DEL NIVEL (ESQUINA SUPERIOR DERECHA) ---
 	var panel_meta = ColorRect.new() # Panel semitransparente para la barra de meta
 	panel_meta.color = Color(0, 0, 0, 0.65) # Negro al 65% de opacidad
@@ -299,18 +383,16 @@ func _process(delta): # Bucle principal ejecutado cada frame (delta = segundos d
 		
 	var velocidad_base = 650 # Velocidad normal en píxeles por segundo
 	
-	if tiene_turbo and (Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_X)): # Activa turbo con Enter o X
+	if tiene_turbo and Input.is_key_pressed(KEY_X): # Activa turbo solo con la tecla X
 		tiempo_turbo = 3.0 # Duración de 3 segundos
 		tiene_turbo = false # Consume el turbo
 		label_turbo_estado.text = ": ¡TURBO ACTIVO!" # Avisa en el HUD
-		sfx_moto.play() # Sonido acelerado
 		
 	if tiempo_turbo > 0: # Si el turbo está corriendo
 		tiempo_turbo -= delta # Descuenta tiempo restante
 		velocidad_base = 1100 # Sube velocidad a 1100 px/s
 		if tiempo_turbo <= 0: # Cuando se acaba el turbo
 			label_turbo_estado.text = ": SIN TURBO" # Restaura etiqueta
-			sfx_moto.stop() # Apaga sonido de turbo
 
 	var velocidad = 0 # Velocidad efectiva del frame actual
 	
@@ -337,6 +419,14 @@ func _process(delta): # Bucle principal ejecutado cada frame (delta = segundos d
 		velocidad = 0 # Queda quieta
 		if anim_player.current_animation != "Idle": # Pone animación detenida
 			anim_player.play("Idle")
+
+	# Audio del motor: solo suena mientras la moto acelera
+	if velocidad > 0 and tiempo_turbo > 0: # Si acelera con turbo
+		if not sfx_moto.playing:
+			sfx_moto.play()
+	else:
+		if sfx_moto.playing:
+			sfx_moto.stop()
 
 	if velocidad > 0 and tiempo_turbo <= 0: # Si avanza sin turbo
 		if not sfx_moto_normal.playing: # Prende audio normal
@@ -497,6 +587,11 @@ func crear_elemento_aleatorio(): # Genera obstáculos estáticos, NPCs animados 
 	var ruta_txt = "" # Ruta de la textura elegida
 	if es_coleccionable: # Si toca coleccionable
 		ruta_txt = rutas_coleccionables[randi() % rutas_coleccionables.size()] # Elige uno al azar
+		if "vidas.png" in ruta_txt:
+			if corazones_generados >= 2:
+				ruta_txt = "res://images/03_Objetos_Interactivos/moneda_coleccionable.png"
+			else:
+				corazones_generados += 1
 	else: # Si toca obstáculo o NPC
 		ruta_txt = rutas_obstaculos[randi() % rutas_obstaculos.size()] # Elige uno al azar
 		
@@ -517,11 +612,6 @@ func crear_elemento_aleatorio(): # Genera obstáculos estáticos, NPCs animados 
 		sprite_elem.scale = Vector2(0.18, 0.18) # Escala visual
 		sprite_elem.position.y = 8 # Ajuste vertical
 		velocidad_npc = 150 # Velocidad media-alta
-	elif "vaca run" in ruta_txt: # Configuración de la vaca
-		es_animado = true # Activa animación
-		sprite_elem.scale = Vector2(0.20, 0.20) # Escala visual
-		sprite_elem.position.y = 8 # Ajuste vertical
-		velocidad_npc = 80 # Velocidad lenta
 	elif "vendedor run" in ruta_txt: # Configuración del vendedor
 		es_animado = true # Activa animación
 		sprite_elem.scale = Vector2(0.18, 0.18) # Escala visual
@@ -533,9 +623,13 @@ func crear_elemento_aleatorio(): # Genera obstáculos estáticos, NPCs animados 
 	elif "tronco" in ruta_txt: # Configuración del tronco
 		sprite_elem.scale = Vector2(0.14, 0.14) # Escala del tronco
 		sprite_elem.position.y = 15 # Ajuste al piso
+	elif "vidas.png" in ruta_txt: # Configuración del corazón extra
+		sprite_elem.scale = Vector2(0.15, 0.15) # Más grande para que se vea bien
+		sprite_elem.position.y = 10 # Ajuste vertical
 	else: # Resto de objetos (roca, cono, moneda, gasolina, turbo)
 		sprite_elem.scale = Vector2(0.06, 0.06) # Escala estándar
 		sprite_elem.position.y = 15 # Ajuste al piso
+
 	
 	if velocidad_npc > 0: # Si es un NPC con movimiento propio
 		area.set_meta("velocidad_propia", velocidad_npc) # Guarda su velocidad como metadato
@@ -565,7 +659,7 @@ func crear_elemento_aleatorio(): # Genera obstáculos estáticos, NPCs animados 
 	area.position = Vector2(1200, y_elegido) # Aparece por el borde derecho
 	
 	area.body_entered.connect(func(body): # Señal cuando la moto toca el objeto
-		if body == self and not cambiando_escena: # Verifica que sea la moto y no esté cambiando de escena
+		if body == self and not cambiando_escena and not estacionando_en_utvm and not nivel_terminado: # Inmune al cruzar la meta
 			if es_coleccionable: # Si es objeto bueno
 				if "moneda" in ruta_txt: # Moneda
 					sfx_moneda.play() # Reproduce sonido
@@ -578,22 +672,23 @@ func crear_elemento_aleatorio(): # Genera obstáculos estáticos, NPCs animados 
 				elif "turbo" in ruta_txt: # Turbo
 					tiene_turbo = true # Habilita turbo
 					label_turbo_estado.text = ": ¡LISTO (Presiona X)!" # Avisa en el HUD
+				elif "vidas.png" in ruta_txt: # Corazón extra
+					corazones_extra += 1 # Guarda 1 comodín
 				
 				area.queue_free() # Borra el objeto recolectado
 				elementos_activos.erase(area) # Lo quita de la lista
 			else: # Si chocó con obstáculo o NPC
-				cambiando_escena = true # Evita doble choque
-				vidas -= 1 # Resta 1 vida
-				actualizar_corazones_hud() # Oculta un corazón
-				get_tree().set_meta("vidas_guardadas", vidas) # Guarda vidas restantes
-				get_tree().set_meta("nivel_actual", "res://nivel_2.tscn") # Guarda que fue en Nivel 2
-				
-				if vidas > 0: # Si quedan vidas
-					get_tree().call_deferred("change_scene_to_file", "res://choque.tscn") # Va a pantalla de choque
-				else: # Si se quedó sin vidas
-					get_tree().set_meta("vidas_guardadas", 3) # Restaura 3 vidas
-					get_tree().set_meta("monedas_guardadas", 0) # Reinicia monedas
-					get_tree().call_deferred("change_scene_to_file", "res://game_over.tscn") # Va a Game Over
+				if corazones_extra > 0:
+					obstaculo_chocado = area
+					get_tree().paused = true
+					capa_corazon.visible = true
+					Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+					if sfx_moto.playing:
+						sfx_moto.stop()
+					if sfx_moto_normal.playing:
+						sfx_moto_normal.stop()
+				else:
+					aplicar_choque_normal()
 	) # Cierra la señal de colisión
 	
 	get_parent().add_child(area) # Agrega el elemento a la escena
