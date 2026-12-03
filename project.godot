@@ -11,14 +11,15 @@ config_version=5
 [application]
 
 config/name="SPDA Riders: Camino a Clase  Equipo: FourBikers"
-run/main_scene="uid://d3yuju5hipeca"
+run/main_scene="res://pantalla_carga.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+config/windows_native_icon="res://icono_juego.ico"
 
 [display]
 
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="ignore"
 
 [physics]
 

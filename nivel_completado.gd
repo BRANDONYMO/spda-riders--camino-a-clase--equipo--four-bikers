@@ -1,5 +1,7 @@
 extends Control
 
+const RUTA_PROGRESO = "user://progreso.cfg"
+
 func _ready():
 	# Sonido de victoria
 	var sfx_victoria = AudioStreamPlayer.new()
@@ -33,12 +35,16 @@ func _ready():
 		siguiente_escena = "res://nivel_2.tscn"
 		texto_subtitulo = "Pasando al Nivel 2..."
 		if desbloqueado < 2:
-			get_tree().set_meta("nivel_desbloqueado", 2)
+			desbloqueado = 2
+			get_tree().set_meta("nivel_desbloqueado", desbloqueado)
+			guardar_progreso(desbloqueado)
 	elif nivel_actual == "res://nivel_2.tscn":
 		siguiente_escena = "res://nivel_3.tscn"
 		texto_subtitulo = "Pasando al Nivel 3..."
 		if desbloqueado < 3:
-			get_tree().set_meta("nivel_desbloqueado", 3)
+			desbloqueado = 3
+			get_tree().set_meta("nivel_desbloqueado", desbloqueado)
+			guardar_progreso(desbloqueado)
 	
 	# Cálculo de monedas, estrellas y récord de la sesión
 	var monedas_nivel = get_tree().get_meta("monedas_guardadas", 0)
@@ -100,7 +106,15 @@ func _ready():
 	subtitulo.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
 	add_child(subtitulo)
 	
-	# Espera 5 segundos, reinicia monedas para el siguiente nivel y cambia de escena
+	# Espera 5 segundos y pasa al siguiente nivel conservando las monedas acumuladas
 	await get_tree().create_timer(5.0).timeout
-	get_tree().set_meta("monedas_guardadas", 0)
+	if siguiente_escena == "res://menu_principal.tscn":
+		get_tree().set_meta("monedas_guardadas", 0)
 	get_tree().change_scene_to_file(siguiente_escena)
+
+func guardar_progreso(nivel_max: int):
+	var config = ConfigFile.new()
+	config.load(RUTA_PROGRESO)
+	config.set_value("progreso", "fecha", Time.get_date_string_from_system())
+	config.set_value("progreso", "nivel_desbloqueado", nivel_max)
+	config.save(RUTA_PROGRESO)

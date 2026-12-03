@@ -1,5 +1,7 @@
 extends Control
 
+const RUTA_PROGRESO = "user://progreso.cfg"
+
 func _ready():
 	# Asegurarnos de que el mouse sea visible para poder darle clic a los botones
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -12,8 +14,11 @@ func _ready():
 	add_child(audio_lobby)
 	audio_lobby.play()
 	
-	# Revisamos hasta qué nivel lleva desbloqueado (por defecto solo el 1)
-	var desbloqueado = get_tree().get_meta("nivel_desbloqueado", 1)
+	# Carga el nivel desbloqueado desde disco y lo sincroniza con memoria
+	var desbloqueado_disco = cargar_progreso()
+	var desbloqueado_memoria = get_tree().get_meta("nivel_desbloqueado", 1)
+	var desbloqueado = max(desbloqueado_disco, desbloqueado_memoria)
+	get_tree().set_meta("nivel_desbloqueado", desbloqueado)
 	
 	# Busca todos los botones del menú sin importar mayúsculas o minúsculas
 	for btn in find_children("*", "Button", true, false):
@@ -31,6 +36,29 @@ func _ready():
 			else:
 				btn.disabled = false
 				btn.text = "🔓 Nivel 3"
+
+	# Aviso discreto de progreso diario
+	var aviso_diario = Label.new()
+	aviso_diario.text = "Progreso diario (" + Time.get_date_string_from_system() + "): se reinicia cada día"
+	aviso_diario.position = Vector2(20, 615)
+	aviso_diario.add_theme_font_size_override("font_size", 14)
+	aviso_diario.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.85))
+	add_child(aviso_diario)
+
+func cargar_progreso() -> int:
+	var fecha_hoy = Time.get_date_string_from_system()
+	var config = ConfigFile.new()
+	if config.load(RUTA_PROGRESO) == OK:
+		var fecha_guardada = str(config.get_value("progreso", "fecha", ""))
+		if fecha_guardada == fecha_hoy:
+			return int(config.get_value("progreso", "nivel_desbloqueado", 1))
+	
+	# Si es un día distinto o no existe el archivo, reinicia al Nivel 1
+	config.set_value("progreso", "fecha", fecha_hoy)
+	config.set_value("progreso", "nivel_desbloqueado", 1)
+	config.save(RUTA_PROGRESO)
+	get_tree().set_meta("nivel_desbloqueado", 1)
+	return 1
 
 func _on_btn_nivel_1_pressed():
 	get_tree().set_meta("vidas_guardadas", 3)

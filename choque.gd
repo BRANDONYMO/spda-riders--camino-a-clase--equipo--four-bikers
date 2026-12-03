@@ -3,6 +3,14 @@ extends Control
 func _ready():
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	
+	# Corrige ortografía de los botones si estaban en minúsculas
+	for btn in find_children("*", "Button", true, false):
+		var txt = btn.text.to_lower()
+		if "reintentar" in txt:
+			btn.text = "Reintentar"
+		elif "regresar" in txt or "menu" in txt or "menú" in txt:
+			btn.text = "Regresar al menú"
+	
 	# Sonido de choque
 	var sfx_choque = AudioStreamPlayer.new()
 	sfx_choque.stream = load("res://audio/choque.mp3")
