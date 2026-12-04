@@ -45,6 +45,12 @@ func _ready():
 			desbloqueado = 3
 			get_tree().set_meta("nivel_desbloqueado", desbloqueado)
 			guardar_progreso(desbloqueado)
+	elif nivel_actual == "res://nivel_3.tscn":
+		siguiente_escena = "res://menu_principal.tscn"
+		texto_subtitulo = "¡Juego completado! Todos los niveles quedan abiertos por hoy..."
+		desbloqueado = 3
+		get_tree().set_meta("nivel_desbloqueado", desbloqueado)
+		guardar_progreso(desbloqueado)
 	
 	# Cálculo de monedas, estrellas y récord de la sesión
 	var monedas_nivel = get_tree().get_meta("monedas_guardadas", 0)
